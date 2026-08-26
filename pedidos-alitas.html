@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuego Wings — Sistema de Pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-dark:#1a1512;
+    --bg-panel:#231c17;
+    --bg-panel-2:#2b231c;
+    --fire:#e8461b;
+    --fire-deep:#c23610;
+    --mustard:#f2a93b;
+    --cream:#fff6e9;
+    --paper:#fdf3df;
+    --paper-line:#e2d3ae;
+    --muted:#b8ab99;
+    --ok:#4ca36b;
+    --warn:#f2a93b;
+    --danger:#e8461b;
+    --line:#3a2f26;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(232,70,27,0.12), transparent 45%),
+      radial-gradient(circle at 100% 100%, rgba(242,169,59,0.08), transparent 40%),
+      var(--bg-dark);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{font-family:'Bebas Neue',sans-serif;letter-spacing:0.03em;}
+  .mono{font-family:'Space Mono',monospace;}
+  a{color:inherit;}
+  ::selection{background:var(--fire);color:var(--cream);}
+
+  /* ---------- LOGIN ---------- */
+  #login-screen{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:24px;
+  }
+  .login-box{
+    width:100%;max-width:400px;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:38px 32px 32px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+    position:relative;
+    overflow:hidden;
+  }
+  .login-box::before{
+    content:"";position:absolute;top:-60px;right:-60px;width:180px;height:180px;
+    background:radial-gradient(circle, rgba(232,70,27,0.35), transparent 70%);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;margin-bottom:4px;position:relative;}
+  .brand .flame{color:var(--fire);font-size:34px;line-height:1;}
+  .brand h1{font-size:40px;color:var(--cream);}
+  .brand h1 span{color:var(--fire);}
+  .tagline{color:var(--muted);font-size:13px;margin-bottom:28px;letter-spacing:0.08em;text-transform:uppercase;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:6px;}
+  .field input{
+    width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--line);
+    background:var(--bg-dark);color:var(--cream);font-size:15px;font-family:inherit;
+    outline:none;transition:border-color .15s;
+  }
+  .field input:focus{border-color:var(--fire);}
+  .btn{
+    width:100%;padding:13px;border:none;border-radius:8px;
+    background:linear-gradient(135deg,var(--fire),var(--fire-deep));
+    color:var(--cream);font-weight:700;font-size:15px;letter-spacing:0.03em;
+    cursor:pointer;transition:transform .1s, box-shadow .15s;
+  }
+  .btn:hover{box-shadow:0 8px 20px -6px rgba(232,70,27,0.6);transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn.secondary{background:var(--bg-panel-2);border:1px solid var(--line);}
+  .btn.small{width:auto;padding:8px 14px;font-size:13px;}
+  .btn.ok{background:linear-gradient(135deg,#5fbf82,var(--ok));}
+  .login-error{
+    background:rgba(232,70,27,0.12);border:1px solid var(--fire);color:#ffb199;
+    font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:16px;display:none;
+  }
+  .made-by{
+    margin-top:26px;padding-top:16px;border-top:1px dashed var(--line);
+    text-align:center;font-size:11px;color:var(--muted);letter-spacing:.03em;
+  }
+  .made-by b{color:var(--mustard);}
+  .app-footer{
+    text-align:center;font-size:11px;color:var(--muted);
+    padding:20px;border-top:1px solid var(--line);letter-spacing:.03em;
+  }
+  .app-footer b{color:var(--mustard);}
+
+  /* ---------- RESEÑA ---------- */
+  .review-box{border-top:2px dashed var(--paper-line);margin-top:12px;padding-top:12px;}
+  .review-box h4{font-family:'Bebas Neue';font-size:16px;letter-spacing:.04em;margin-bottom:8px;}
+  .star-row{display:flex;gap:4px;margin-bottom:10px;}
+  .star-row .star{font-size:24px;cursor:pointer;color:#d8c8a0;line-height:1;transition:transform .1s;}
+  .star-row .star.filled{color:var(--fire);}
+  .star-row .star:hover{transform:scale(1.12);}
+  .review-box textarea{
+    width:100%;min-height:60px;resize:vertical;border-radius:8px;border:1px solid var(--paper-line);
+    background:#fffdf7;color:#2b2318;font-family:'Inter';font-size:13px;padding:8px 10px;margin-bottom:10px;
+  }
+  .review-done{font-size:13px;}
+  .review-done .stars-static{color:var(--fire);font-size:16px;margin-bottom:4px;}
+  .review-done .comment{color:#5c5140;font-style:italic;}
+
+  /* ---------- APP SHELL ---------- */
+  #app-screen{display:none;min-height:100vh;flex-direction:column;}
+  header.topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 28px;background:var(--bg-panel);border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:20;
+  }
+  header.topbar .brand-mini{display:flex;align-items:center;gap:8px;}
+  header.topbar .brand-mini .flame{color:var(--fire);font-size:22px;}
+  header.topbar h1{font-size:24px;}
+  header.topbar h1 span{color:var(--fire);}
+  .role-badge{
+    font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+    background:var(--bg-dark);border:1px solid var(--line);color:var(--mustard);
+    padding:4px 10px;border-radius:20px;margin-left:12px;
+  }
+  .topbar-right{display:flex;align-items:center;gap:14px;}
+  .topbar-right .who{font-size:13px;color:var(--muted);}
+  main{flex:1;padding:28px;max-width:1180px;margin:0 auto;width:100%;}
+  .section-title{display:flex;align-items:baseline;gap:10px;margin-bottom:18px;}
+  .section-title h2{font-size:30px;}
+  .section-title .count{
+    background:var(--fire);color:var(--cream);font-family:'Space Mono',monospace;
+    font-size:12px;padding:2px 9px;border-radius:20px;
+  }
+  .empty-state{
+    color:var(--muted);border:1px dashed var(--line);border-radius:12px;
+    padding:40px;text-align:center;font-size:14px;
+  }
+
+  /* ---------- CLIENTE: MENU ---------- */
+  .grid-2{display:grid;grid-template-columns:1.3fr 1fr;gap:26px;align-items:start;}
+  @media (max-width:900px){.grid-2{grid-template-columns:1fr;}}
+  .menu-card{
+    background:var(--bg-panel);border:1px solid var(--line);border-radius:14px;
+    padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:12px;
+  }
+  .menu-card .icon{
+    width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:26px;background:linear-gradient(135deg, rgba(232,70,27,0.25), rgba(242,169,59,0.18));
+    flex-shrink:0;
+  }
+  .menu-card .info{flex:1;}
+  .menu-card .info h3{font-size:19px;font-family:'Inter';font-weight:700;letter-spacing:0;}
+  .menu-card .info p{font-size:12px;color:var(--muted);margin-top:2px;}
+  .menu-card .price{font-family:'Space Mono',monospace;color:var(--mustard);font-weight:700;min-width:64px;text-align:right;}
+  .qty-control{display:flex;align-items:center;gap:8px;}
+  .qty-control button{
+    width:28px;height:28px;border-radius:6px;border:1px solid var(--line);background:var(--bg-dark);
+    color:var(--cream);font-size:16px;cursor:pointer;line-height:1;
+  }
+  .qty-control span{min-width:18px;text-align:center;font-family:'Space Mono',monospace;}
+
+  .cart-panel{
+    background:var(--paper);color:#2b2318;border-radius:14px;padding:22px;
+    position:sticky;top:90px;
+    box-shadow:0 20px 40px -18px rgba(0,0,0,0.5);
+    clip-path:polygon(0 0,100% 0,100% 97%,97% 100%,94% 97%,91% 100%,88% 97%,85% 100%,82% 97%,79% 100%,76% 97%,73% 100%,70% 97%,67% 100%,64% 97%,61% 100%,58% 97%,55% 100%,52% 97%,49% 100%,46% 97%,43% 100%,40% 97%,37% 100%,34% 97%,31% 100%,28% 97%,25% 100%,22% 97%,19% 100%,16% 97%,13% 100%,10% 97%,7% 100%,4% 97%,0 100%);
+    padding-bottom:34px;
+  }
+  .cart-panel h3{font-family:'Bebas Neue';font-size:22px;border-bottom:2px dashed var(--paper-line);padding-bottom:10px;margin-bottom:12px;}
+  .cart-line{display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:13px;padding:4px 0;}
+  .cart-total{display:flex;justify-content:space-between;font-weight:700;font-size:16px;border-top:2px dashed var(--paper-line);margin-top:10px;padding-top:10px;}
+  .cart-empty{font-size:13px;color:#8a7d63;padding:10px 0;}
+  .cart-panel .btn{margin-top:14px;}
+
+  /* ---------- ORDER TICKET (shared) ---------- */
+  .tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;}
+  .ticket{
+    background:var(--paper);color:#2b2318;border-radius:4px;
+    box-shadow:0 16px 34px -16px rgba(0,0,0,0.55);
+    transform:rotate(var(--rot,-0.4deg));
+    position:relative;padding:18px 18px 20px;
+  }
+  .ticket::before{
+    content:"";position:absolute;top:-6px;left:0;right:0;height:12px;
+    background:repeating-linear-gradient(90deg, transparent 0 8px, var(--bg-dark) 8px 9px);
+    -webkit-mask:radial-gradient(circle 5px at 10px 6px, transparent 98%, black 100%);
+  }
+  .ticket-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px dashed var(--paper-line);padding-bottom:8px;margin-bottom:10px;}
+  .ticket-head .num{font-family:'Space Mono',monospace;font-weight:700;font-size:15px;}
+  .ticket-head .time{font-family:'Space Mono',monospace;font-size:11px;color:#8a7d63;}
+  .ticket-items{font-size:13px;margin-bottom:10px;}
+  .ticket-items div{display:flex;justify-content:space-between;padding:2px 0;}
+  .ticket-total{font-family:'Space Mono',monospace;font-weight:700;text-align:right;border-top:1px solid var(--paper-line);padding-top:6px;margin-bottom:12px;font-size:14px;}
+  .status-badge{
+    display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+    padding:4px 10px;border-radius:20px;margin-bottom:10px;
+  }
+  .status-pendiente{background:#f2e2b8;color:#8a5a00;}
+  .status-preparando{background:#ffd8b0;color:#b04a00;}
+  .status-listo{background:#c9e8d3;color:#1f7a45;}
+  .status-en_camino{background:#c3ddf5;color:#1a5aa0;}
+  .status-entregado{background:#d6f0da;color:#1f7a45;}
+  .ticket-meta{font-size:12px;color:#5c5140;margin-bottom:10px;line-height:1.5;}
+  .ticket-meta b{color:#2b2318;}
+  .ticket .btn{width:100%;}
+  .ticket .btn.dark{background:#2b2318;color:var(--paper);}
+
+  .toast-stack{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:100;}
+  .toast{
+    background:var(--ok);color:#fff;padding:14px 18px;border-radius:10px;font-size:14px;font-weight:600;
+    box-shadow:0 12px 26px -10px rgba(0,0,0,0.5);max-width:300px;
+    animation:slidein .25s ease-out;
+  }
+  @keyframes slidein{from{transform:translateX(30px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+  .modal-bg{
+    display:none;position:fixed;inset:0;background:rgba(10,7,5,0.7);
+    align-items:center;justify-content:center;z-index:200;padding:20px;
+  }
+  .modal{
+    background:var(--bg-panel);border:1px solid var(--line);border-radius:14px;
+    padding:26px;width:100%;max-width:340px;
+  }
+  .modal h3{font-size:22px;margin-bottom:6px;}
+  .modal p{font-size:13px;color:var(--muted);margin-bottom:16px;}
+  .modal .row-btns{display:flex;gap:10px;margin-top:16px;}
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="brand"><span class="flame">🔥</span><h1>Fuego <span>Wings</span></h1></div>
+    <p class="tagline">Sistema de pedidos</p>
+    <div class="login-error" id="login-error">Usuario o contraseña incorrectos.</div>
+    <div class="field">
+      <label>Usuario</label>
+      <input type="text" id="input-user" placeholder="cliente / cocina / delivery" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="input-pass" placeholder="••••">
+    </div>
+    <button class="btn" onclick="attemptLogin()">Entrar</button>
+    <div class="made-by">Hecho por <b>Alejandro Santander González</b></div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app-screen">
+  <header class="topbar">
+    <div class="brand-mini">
+      <span class="flame">🔥</span><h1>Fuego <span>Wings</span></h1>
+      <span class="role-badge" id="role-badge">—</span>
+    </div>
+    <div class="topbar-right">
+      <span class="who" id="who-label"></span>
+      <button class="btn secondary small" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </header>
+  <main id="main-content"></main>
+  <footer class="app-footer">Fuego Wings — desarrollado por <b>Alejandro Santander González</b></footer>
+</div>
+
+<div class="toast-stack" id="toast-stack"></div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="modal-title">Tiempo estimado</h3>
+    <p id="modal-desc">Indica cuántos minutos tardará.</p>
+    <div class="field">
+      <label>Minutos</label>
+      <input type="number" id="modal-minutes" min="1" max="180" value="15">
+    </div>
+    <div class="row-btns">
+      <button class="btn secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn ok" onclick="confirmModal()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATOS BASE
+   ============================================================ */
+const USERS = {
+  cliente:  { pass:'123', role:'cliente',  label:'Cliente' },
+  cocina:   { pass:'123', role:'cocina',   label:'Cocina' },
+  delivery: { pass:'123', role:'delivery', label:'Delivery' }
+};
+
+const MENU = [
+  { id:'alitas_bbq',    name:'Alitas BBQ',        desc:'6 unidades, glaseadas',        price:8.5,  icon:'🍗' },
+  { id:'alitas_buffalo',name:'Alitas Buffalo',    desc:'6 unidades, picantes',         price:8.5,  icon:'🌶️' },
+  { id:'papas',         name:'Papas fritas',      desc:'Porción crocante',             price:3.5,  icon:'🍟' },
+  { id:'piernas',       name:'Piernas de pollo',  desc:'2 piezas fritas',              price:6.0,  icon:'🍖' },
+];
+
+const STORAGE_KEY = 'wings_orders_v1';
+const SESSION_KEY = 'wings_session_v1';
+const SEEN_KEY    = 'wings_seen_v1'; // últimos estados vistos por el cliente, para notificar
+
+/* ============================================================
+   PERSISTENCIA (localStorage = "backend" compartido)
+   ============================================================ */
+function getOrders(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch(e){ return []; }
+}
+function saveOrders(orders){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+}
+function getSession(){
+  try{ return JSON.parse(localStorage.getItem(SESSION_KEY)); }
+  catch(e){ return null; }
+}
+function setSession(s){ localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
+function clearSession(){ localStorage.removeItem(SESSION_KEY); }
+
+function nextOrderNumber(){
+  const orders = getOrders();
+  let max = 1000;
+  orders.forEach(o=>{ const n=parseInt(o.numero); if(n>max) max=n; });
+  return max+1;
+}
+
+function fmtTime(ts){
+  if(!ts) return '—';
+  const d = new Date(ts);
+  return d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+}
+function money(n){ return '$'+n.toFixed(2); }
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+function fillLogin(user){
+  document.getElementById('input-user').value = user;
+  document.getElementById('input-pass').value = '123';
+}
+function attemptLogin(){
+  const u = document.getElementById('input-user').value.trim().toLowerCase();
+  const p = document.getElementById('input-pass').value;
+  const err = document.getElementById('login-error');
+  const found = USERS[u];
+  if(found && found.pass === p){
+    setSession({ user:u, role:found.role, label:found.label });
+    err.style.display='none';
+    boot();
+  } else {
+    err.style.display='block';
+  }
+}
+document.getElementById('input-pass').addEventListener('keydown', e=>{
+  if(e.key==='Enter') attemptLogin();
+});
+
+function logout(){
+  clearSession();
+  boot();
+}
+
+/* ============================================================
+   BOOT / ROUTER
+   ============================================================ */
+let cart = {}; // itemId -> qty (solo memoria de sesión de cliente)
+let pollTimer = null;
+let reviewDraft = {};   // orderId -> { stars, comment }
+let typingReview = false; // evita que el refresco automático interrumpa mientras se escribe una reseña
+
+function boot(){
+  const session = getSession();
+  if(!session){
+    document.getElementById('login-screen').style.display='flex';
+    document.getElementById('app-screen').style.display='none';
+    if(pollTimer) clearInterval(pollTimer);
+    return;
+  }
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app-screen').style.display='flex';
+  document.getElementById('role-badge').textContent = session.label;
+  document.getElementById('who-label').textContent = 'Sesión: ' + session.user;
+  render();
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(render, 1500);
+}
+
+window.addEventListener('storage', render);
+
+function render(){
+  const session = getSession();
+  if(!session) return;
+  if(session.role === 'cliente') renderCliente();
+  if(session.role === 'cocina') renderCocina();
+  if(session.role === 'delivery') renderDelivery();
+}
+
+/* ============================================================
+   TOASTS
+   ============================================================ */
+function toast(msg){
+  const stack = document.getElementById('toast-stack');
+  const el = document.createElement('div');
+  el.className='toast';
+  el.textContent = msg;
+  stack.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 4200);
+}
+
+/* ============================================================
+   MODAL genérico (usado por cocina y delivery para pedir minutos)
+   ============================================================ */
+let modalCallback = null;
+function openModal(title, desc, onConfirm, defaultVal){
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-desc').textContent = desc;
+  document.getElementById('modal-minutes').value = defaultVal || 15;
+  modalCallback = onConfirm;
+  document.getElementById('modal-bg').style.display='flex';
+}
+function closeModal(){
+  document.getElementById('modal-bg').style.display='none';
+  modalCallback = null;
+}
+function confirmModal(){
+  const val = parseInt(document.getElementById('modal-minutes').value);
+  if(!val || val<1){ return; }
+  if(modalCallback) modalCallback(val);
+  closeModal();
+}
+
+/* ============================================================
+   ROL: CLIENTE
+   ============================================================ */
+function renderCliente(){
+  if(typingReview) return; // no interrumpir mientras el cliente escribe su reseña
+  const main = document.getElementById('main-content');
+  const orders = getOrders().sort((a,b)=>b.creadoEn-a.creadoEn);
+
+  checkClienteNotifications(orders);
+
+  let menuHtml = MENU.map(item=>{
+    const qty = cart[item.id] || 0;
+    return `
+      <div class="menu-card">
+        <div class="icon">${item.icon}</div>
+        <div class="info">
+          <h3>${item.name}</h3>
+          <p>${item.desc}</p>
+        </div>
+        <div class="price">${money(item.price)}</div>
+        <div class="qty-control">
+          <button onclick="changeQty('${item.id}',-1)">−</button>
+          <span>${qty}</span>
+          <button onclick="changeQty('${item.id}',1)">+</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  let cartLines = '';
+  let total = 0;
+  let hasItems = false;
+  MENU.forEach(item=>{
+    const qty = cart[item.id] || 0;
+    if(qty>0){
+      hasItems = true;
+      const sub = qty*item.price;
+      total += sub;
+      cartLines += `<div class="cart-line"><span>${qty}× ${item.name}</span><span>${money(sub)}</span></div>`;
+    }
+  });
+
+  const cartHtml = `
+    <div class="cart-panel">
+      <h3>Tu pedido</h3>
+      ${hasItems ? cartLines : '<div class="cart-empty">Aún no agregaste productos.</div>'}
+      ${hasItems ? `<div class="cart-total"><span>Total</span><span>${money(total)}</span></div>` : ''}
+      <button class="btn" ${hasItems?'':'disabled style="opacity:.4;cursor:not-allowed;"'} onclick="submitOrder()">Confirmar pedido</button>
+    </div>`;
+
+  const ticketsHtml = orders.length ? `<div class="tickets">${orders.map(renderClienteTicket).join('')}</div>`
+    : `<div class="empty-state">Todavía no hiciste ningún pedido.</div>`;
+
+  main.innerHTML = `
+    <div class="grid-2">
+      <div>
+        <div class="section-title"><h2>Menú</h2></div>
+        ${menuHtml}
+      </div>
+      ${cartHtml}
+    </div>
+    <div style="margin-top:38px;">
+      <div class="section-title"><h2>Mis pedidos</h2><span class="count">${orders.length}</span></div>
+      ${ticketsHtml}
+    </div>
+  `;
+}
+
+function changeQty(id, delta){
+  const current = cart[id] || 0;
+  const next = Math.max(0, current+delta);
+  if(next===0) delete cart[id]; else cart[id]=next;
+  renderCliente();
+}
+
+function submitOrder(){
+  const items = MENU.filter(m=>cart[m.id]>0).map(m=>({ id:m.id, name:m.name, qty:cart[m.id], price:m.price }));
+  if(items.length===0) return;
+  const total = items.reduce((s,i)=>s+i.qty*i.price,0);
+  const orders = getOrders();
+  const order = {
+    id: 'ord_'+Date.now(),
+    numero: nextOrderNumber(),
+    items,
+    total,
+    status: 'pendiente',
+    creadoEn: Date.now(),
+    prepMinutos: null,
+    prepInicio: null,
+    prepListoEn: null,
+    deliveryMinutos: null,
+    deliverySalida: null,
+    entregadoEn: null
+  };
+  orders.push(order);
+  saveOrders(orders);
+  cart = {};
+  toast('Pedido #'+order.numero+' enviado a cocina 🔥');
+  renderCliente();
+}
+
+const STATUS_LABEL = {
+  pendiente:'Pendiente', preparando:'En preparación', listo:'Listo para envío',
+  en_camino:'En camino', entregado:'Entregado'
+};
+
+function renderClienteTicket(o){
+  const rot = ((o.numero % 5) - 2) * 0.4;
+  let etaLine = '';
+  if(o.status==='preparando' && o.prepListoEn){
+    etaLine = `<div class="ticket-meta"><b>Cocina:</b> listo aprox. a las ${fmtTime(o.prepListoEn)} (${o.prepMinutos} min)</div>`;
+  } else if(o.status==='listo'){
+    etaLine = `<div class="ticket-meta">El pedido está listo, esperando repartidor.</div>`;
+  } else if(o.status==='en_camino' && o.deliverySalida && o.deliveryMinutos){
+    const eta = o.deliverySalida + o.deliveryMinutos*60000;
+    etaLine = `<div class="ticket-meta"><b>Delivery:</b> llega aprox. a las ${fmtTime(eta)} (${o.deliveryMinutos} min)</div>`;
+  } else if(o.status==='entregado'){
+    etaLine = `<div class="ticket-meta"><b>Entregado</b> a las ${fmtTime(o.entregadoEn)} ✅</div>`;
+  } else if(o.status==='pendiente'){
+    etaLine = `<div class="ticket-meta">Esperando confirmación de cocina…</div>`;
+  }
+  const reviewHtml = o.status==='entregado' ? renderReviewSection(o) : '';
+  return `
+    <div class="ticket" style="--rot:${rot}deg;">
+      <div class="ticket-head">
+        <span class="num">#${o.numero}</span>
+        <span class="time">${fmtTime(o.creadoEn)}</span>
+      </div>
+      <span class="status-badge status-${o.status}">${STATUS_LABEL[o.status]}</span>
+      <div class="ticket-items">
+        ${o.items.map(i=>`<div><span>${i.qty}× ${i.name}</span><span>${money(i.qty*i.price)}</span></div>`).join('')}
+      </div>
+      <div class="ticket-total">Total ${money(o.total)}</div>
+      ${etaLine}
+      ${reviewHtml}
+    </div>`;
+}
+
+function renderReviewSection(o){
+  if(o.resena){
+    const filled = '★'.repeat(o.resena.estrellas) + '☆'.repeat(5-o.resena.estrellas);
+    return `
+      <div class="review-box review-done">
+        <h4>Tu reseña</h4>
+        <div class="stars-static">${filled}</div>
+        ${o.resena.comentario ? `<div class="comment">"${escapeHtml(o.resena.comentario)}"</div>` : ''}
+      </div>`;
+  }
+  const draft = reviewDraft[o.id] || { stars:0, comment:'' };
+  const stars = [1,2,3,4,5].map(n=>
+    `<span class="star ${n<=draft.stars?'filled':''}" onclick="setDraftStar('${o.id}',${n})">★</span>`
+  ).join('');
+  return `
+    <div class="review-box">
+      <h4>Deja tu reseña</h4>
+      <div class="star-row">${stars}</div>
+      <textarea placeholder="¿Qué te pareció el pedido?" onfocus="typingReview=true" onblur="typingReview=false" oninput="setDraftComment('${o.id}', this.value)">${escapeHtml(draft.comment)}</textarea>
+      <button class="btn dark" ${draft.stars? '' : 'disabled style="opacity:.4;cursor:not-allowed;"'} onclick="submitResena('${o.id}')">Enviar reseña</button>
+    </div>`;
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+function setDraftStar(orderId, n){
+  reviewDraft[orderId] = reviewDraft[orderId] || { stars:0, comment:'' };
+  reviewDraft[orderId].stars = n;
+  renderCliente();
+}
+
+function setDraftComment(orderId, val){
+  reviewDraft[orderId] = reviewDraft[orderId] || { stars:0, comment:'' };
+  reviewDraft[orderId].comment = val;
+}
+
+function submitResena(orderId){
+  const draft = reviewDraft[orderId];
+  if(!draft || !draft.stars) return;
+  const orders = getOrders();
+  const o = orders.find(x=>x.id===orderId);
+  if(!o) return;
+  o.resena = { estrellas:draft.stars, comentario:draft.comment||'', fecha:Date.now() };
+  saveOrders(orders);
+  delete reviewDraft[orderId];
+  typingReview = false;
+  toast('¡Gracias por tu reseña! ⭐');
+  renderCliente();
+}
+
+function checkClienteNotifications(orders){
+  let seen = {};
+  try{ seen = JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; }catch(e){}
+  orders.forEach(o=>{
+    if(seen[o.id] !== o.status){
+      if(seen[o.id] !== undefined){ // no notificar en la primera carga
+        if(o.status==='preparando') toast('Cocina aceptó tu pedido #'+o.numero+' — listo en '+o.prepMinutos+' min');
+        if(o.status==='listo') toast('Tu pedido #'+o.numero+' está listo, buscando repartidor…');
+        if(o.status==='en_camino') toast('Tu pedido #'+o.numero+' salió en camino 🚴');
+        if(o.status==='entregado') toast('¡Tu pedido #'+o.numero+' llegó! Buen provecho 🔥');
+      }
+      seen[o.id] = o.status;
+    }
+  });
+  localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+}
+
+/* ============================================================
+   ROL: COCINA
+   ============================================================ */
+function renderCocina(){
+  const main = document.getElementById('main-content');
+  const orders = getOrders();
+  const pendientes = orders.filter(o=>o.status==='pendiente').sort((a,b)=>a.creadoEn-b.creadoEn);
+  const preparando = orders.filter(o=>o.status==='preparando').sort((a,b)=>a.prepListoEn-b.prepListoEn);
+
+  main.innerHTML = `
+    <div class="section-title"><h2>Pedidos nuevos</h2><span class="count">${pendientes.length}</span></div>
+    ${pendientes.length ? `<div class="tickets">${pendientes.map(renderCocinaPendienteTicket).join('')}</div>` : `<div class="empty-state">No hay pedidos nuevos por ahora.</div>`}
+
+    <div style="margin-top:38px;">
+      <div class="section-title"><h2>En preparación</h2><span class="count">${preparando.length}</span></div>
+      ${preparando.length ? `<div class="tickets">${preparando.map(renderCocinaPreparandoTicket).join('')}</div>` : `<div class="empty-state">Nada en el fuego ahora mismo.</div>`}
+    </div>
+  `;
+}
+
+function renderCocinaPendienteTicket(o){
+  const rot = ((o.numero % 5) - 2) * 0.4;
+  return `
+    <div class="ticket" style="--rot:${rot}deg;">
+      <div class="ticket-head"><span class="num">#${o.numero}</span><span class="time">${fmtTime(o.creadoEn)}</span></div>
+      <span class="status-badge status-pendiente">Pendiente</span>
+      <div class="ticket-items">
+        ${o.items.map(i=>`<div><span>${i.qty}× ${i.name}</span><span>${money(i.qty*i.price)}</span></div>`).join('')}
+      </div>
+      <div class="ticket-total">Total ${money(o.total)}</div>
+      <button class="btn dark" onclick="cocinaAceptar('${o.id}')">Aceptar y fijar tiempo</button>
+    </div>`;
+}
+
+function renderCocinaPreparandoTicket(o){
+  const rot = ((o.numero % 5) - 2) * 0.4;
+  return `
+    <div class="ticket" style="--rot:${rot}deg;">
+      <div class="ticket-head"><span class="num">#${o.numero}</span><span class="time">${fmtTime(o.creadoEn)}</span></div>
+      <span class="status-badge status-preparando">En preparación</span>
+      <div class="ticket-items">
+        ${o.items.map(i=>`<div><span>${i.qty}× ${i.name}</span></div>`).join('')}
+      </div>
+      <div class="ticket-meta"><b>Estimado listo:</b> ${fmtTime(o.prepListoEn)} (${o.prepMinutos} min)</div>
+      <button class="btn ok" onclick="cocinaListo('${o.id}')">Marcar como listo</button>
+    </div>`;
+}
+
+function cocinaAceptar(orderId){
+  openModal('Tiempo de preparación', 'Pedido #'+getOrders().find(o=>o.id===orderId).numero+' — ¿cuántos minutos tardará?', (minutos)=>{
+    const orders = getOrders();
+    const o = orders.find(x=>x.id===orderId);
+    if(!o) return;
+    o.status='preparando';
+    o.prepMinutos=minutos;
+    o.prepInicio=Date.now();
+    o.prepListoEn=Date.now()+minutos*60000;
+    saveOrders(orders);
+    renderCocina();
+  }, 15);
+}
+
+function cocinaListo(orderId){
+  const orders = getOrders();
+  const o = orders.find(x=>x.id===orderId);
+  if(!o) return;
+  o.status='listo';
+  saveOrders(orders);
+  renderCocina();
+}
+
+/* ============================================================
+   ROL: DELIVERY
+   ============================================================ */
+function renderDelivery(){
+  const main = document.getElementById('main-content');
+  const orders = getOrders();
+  const listos = orders.filter(o=>o.status==='listo').sort((a,b)=>a.creadoEn-b.creadoEn);
+  const enCamino = orders.filter(o=>o.status==='en_camino').sort((a,b)=>a.deliverySalida-b.deliverySalida);
+
+  main.innerHTML = `
+    <div class="section-title"><h2>Listos para retirar</h2><span class="count">${listos.length}</span></div>
+    ${listos.length ? `<div class="tickets">${listos.map(renderDeliveryListoTicket).join('')}</div>` : `<div class="empty-state">No hay pedidos listos por ahora.</div>`}
+
+    <div style="margin-top:38px;">
+      <div class="section-title"><h2>En camino</h2><span class="count">${enCamino.length}</span></div>
+      ${enCamino.length ? `<div class="tickets">${enCamino.map(renderDeliveryCaminoTicket).join('')}</div>` : `<div class="empty-state">Ningún pedido en ruta ahora mismo.</div>`}
+    </div>
+  `;
+}
+
+function renderDeliveryListoTicket(o){
+  const rot = ((o.numero % 5) - 2) * 0.4;
+  return `
+    <div class="ticket" style="--rot:${rot}deg;">
+      <div class="ticket-head"><span class="num">#${o.numero}</span><span class="time">${fmtTime(o.creadoEn)}</span></div>
+      <span class="status-badge status-listo">Listo</span>
+      <div class="ticket-items">
+        ${o.items.map(i=>`<div><span>${i.qty}× ${i.name}</span></div>`).join('')}
+      </div>
+      <div class="ticket-total">Total ${money(o.total)}</div>
+      <button class="btn dark" onclick="deliveryTomar('${o.id}')">Tomar pedido y fijar tiempo</button>
+    </div>`;
+}
+
+function renderDeliveryCaminoTicket(o){
+  const rot = ((o.numero % 5) - 2) * 0.4;
+  const eta = o.deliverySalida + o.deliveryMinutos*60000;
+  return `
+    <div class="ticket" style="--rot:${rot}deg;">
+      <div class="ticket-head"><span class="num">#${o.numero}</span><span class="time">${fmtTime(o.creadoEn)}</span></div>
+      <span class="status-badge status-en_camino">En camino</span>
+      <div class="ticket-meta"><b>Salió:</b> ${fmtTime(o.deliverySalida)}<br><b>Llega aprox.:</b> ${fmtTime(eta)} (${o.deliveryMinutos} min)</div>
+      <button class="btn ok" onclick="deliveryEntregado('${o.id}')">Marcar como entregado</button>
+    </div>`;
+}
+
+function deliveryTomar(orderId){
+  openModal('Tiempo de entrega', 'Pedido #'+getOrders().find(o=>o.id===orderId).numero+' — ¿cuántos minutos tardará en llegar?', (minutos)=>{
+    const orders = getOrders();
+    const o = orders.find(x=>x.id===orderId);
+    if(!o) return;
+    o.status='en_camino';
+    o.deliveryMinutos=minutos;
+    o.deliverySalida=Date.now();
+    saveOrders(orders);
+    renderDelivery();
+  }, 20);
+}
+
+function deliveryEntregado(orderId){
+  const orders = getOrders();
+  const o = orders.find(x=>x.id===orderId);
+  if(!o) return;
+  o.status='entregado';
+  o.entregadoEn=Date.now();
+  saveOrders(orders);
+  renderDelivery();
+}
+
+/* ============================================================
+   INICIO
+   ============================================================ */
+boot();
+</script>
+</body>
+</html>
